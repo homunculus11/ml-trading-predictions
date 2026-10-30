@@ -2,7 +2,7 @@
 #  Binance klines dataset generator  (terminal only, no GUI)
 #
 #  Folder structure created by this script:
-#      <script dir>/BTCUSDT/5-minute/2026/January/01-01-2026.csv
+#      <script dir>/Data/BTCUSDT/5-minute/2026/January/01-01-2026.csv
 #
 #  Every .csv contains the klines (candles) of one single day.
 # - Folders / subfolders: checked first, created only if missing.
@@ -208,9 +208,6 @@ def generate_day_csv(stats, month_dir, year, month, day,
             csv_file.write(appended_text)
         header_written = True
 
-        print(f"{CYAN}Text appended to {filename}:{RESET}")
-        print(f"{CYAN}{appended_text}{RESET}", end='')
-
         # continue right after the last candle received in this batch
         cursor = int(klines[-1][0]) + interval_ms
 
@@ -240,7 +237,9 @@ def main():
     total_expected_ops = total_files * candles_per_file
 
     # --- temporary print statements: precalculated values for the user ---
-    print(f'{BOLD}{MAGENTA}==================== DATASET GENERATOR ===================={RESET}')
+    banner = f'{BOLD}{MAGENTA}' + '=' * 78 + RESET
+    print(banner)
+    print(f'{BOLD}{MAGENTA}' + f' DATASET GENERATOR '.center(78, '=') + RESET)
     print(f'{CYAN}Trade configured     : {trade}')
     print(f'Date range           : {startDate} -> {finishDate}')
     print(f'Interval configured  : {interval}')
@@ -248,7 +247,7 @@ def main():
     print(f'.csv files to create : {total_files} (precalculated)')
     print(f'Operations per .csv  : {candles_per_file} (precalculated)')
     print(f'Expected total work  : {total_expected_ops:,} operations{RESET}')
-    print(f'{BOLD}{MAGENTA}============================================================{RESET}')
+    print(banner)
 
     stats = {'success': 0, 'failed': 0}
 
@@ -257,11 +256,13 @@ def main():
         year, month = month_cursor.year, month_cursor.month
 
         # --- folder layers: check first, create only if missing ---
-        trade_dir = os.path.join(BASE_DIR, trade)
+        data_dir = os.path.join(BASE_DIR, 'Data')
+        trade_dir = os.path.join(data_dir, trade)
         interval_dir = os.path.join(trade_dir, interval)
         year_dir = os.path.join(interval_dir, str(year))
         month_dir = os.path.join(year_dir, month_cursor.strftime('%B'))
 
+        ensure_dir(data_dir)
         ensure_dir(trade_dir)
         ensure_dir(interval_dir)
         ensure_dir(year_dir)
@@ -285,12 +286,12 @@ def main():
             month_cursor = datetime(year, month + 1, 1)
 
     # --- permanent print statements: final totals (one number each) ---
-    print(f'{BOLD}{MAGENTA}============================================================{RESET}')
-    print(f'{BOLD}{MAGENTA}Dataset for {trade} | {interval} | '
-          f'{startDate} -> {finishDate} completed{RESET}')
+    completed_text = f'Dataset for {trade} | {interval} | {startDate} -> {finishDate} completed'
+    print(banner)
+    print(f'{BOLD}{MAGENTA}' + completed_text.center(78) + RESET)
     print(f'{GREEN}Total successful API calls & CSV entries : {stats["success"]:,}{RESET}')
     print(f'{RED}Total failed API calls & CSV entries     : {stats["failed"]:,}{RESET}')
-    print(f'{BOLD}{MAGENTA}============================================================{RESET}')
+    print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
 
 
 if __name__ == '__main__':
