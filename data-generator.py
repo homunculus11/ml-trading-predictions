@@ -6,7 +6,8 @@
 #
 #  Every .csv contains the klines (candles) of one single day.
 # - Folders / subfolders: checked first, created only if missing.
-# - .csv files: ALWAYS deleted and rebuilt (data is redone every run).
+# - .csv files: generated ONLY if missing; an existing .csv is left as it is.
+# - A month folder is skipped whole when every expected .csv is already inside.
 # - Every failed API call is redone automatically (do-while style).
 # - Terminal output has two kinds of messages:
 #     PERMANENT (banner, warnings, final summary) stay on screen.
@@ -17,7 +18,6 @@
 # =====================================================================
 
 import os
-import glob
 import sys
 import time
 import shutil
@@ -124,7 +124,7 @@ CSV_COLUMNS = [
 # ---------------------------------------------------------------
 #  Terminal colours (ANSI) - every print statement is colour coded:
 #    GREEN   = success prints
-#    YELLOW  = folder already exists / warnings
+#    YELLOW  = already-exists messages (folders, .csvs) / warnings
 #    RED     = failed API calls
 #    CYAN    = temporary progress prints
 #    MAGENTA = headers and final summaries
@@ -220,20 +220,6 @@ def ensure_dir(path):
         print_temp(f'[created]  Folder successfully created: {shown}', GREEN)
 
 
-def remove_old_csvs(month_dir):
-    """All .csv files inside the month folder are always deleted
-    (the information inside is redone), no checking needed here.
-    Shown as a TEMPORARY message."""
-    removed = 0
-    for old_file in glob.glob(os.path.join(month_dir, '*.csv')):
-        os.remove(old_file)
-        removed += 1
-    if removed:
-        print_temp(f'Removed {removed} old .csv file(s) from '
-                   f'{os.path.relpath(month_dir, BASE_DIR)} so they can be rebuilt',
-                   CYAN)
-
-
 def ms_to_string(ms):
     """Binance millisecond timestamp -> readable UTC datetime string."""
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
@@ -251,6 +237,14 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
     # (formatting note: 'Day' and 'Entries' are deliberately capitalised)
     progress = (f"[Day {stats['files_done'] + 1}/{total_files} | "
                 f"Entries: {stats['success']:,}] ")
+
+    # --- skip rule: a .csv that already exists is NEVER touched again ---
+    if os.path.isfile(filepath):
+        print_temp(progress + f"[skipped] {filename} already exists - left as it is",
+                   YELLOW)
+        stats['skipped'] += 1
+        stats['files_done'] += 1
+        return
 
     day_start_ms = int(datetime(year, month, day, tzinfo=timezone.utc).timestamp() * 1000)
     last_open_ms = day_start_ms + (candles_per_file - 1) * interval_ms
@@ -359,12 +353,13 @@ def main():
     print(f'Date range           : {startDate} -> {finishDate}')
     print(f'Interval configured  : {interval}')
     print(f'Interval for the API : {interval_symbol}')
-    print(f'.csv files to create : {total_files} (precalculated)')
+    print(f'.csv files expected  : {total_files} (precalculated)')
     print(f'Operations per .csv  : {candles_per_file} (precalculated)')
     print(f'Expected total work  : {total_expected_ops:,} operations{RESET}')
     print(banner)
 
-    stats = {'success': 0, 'failed': 0, 'files_done': 0, 'partial_files': []}
+    stats = {'success': 0, 'failed': 0, 'files_done': 0, 'skipped': 0,
+             'partial_files': []}
 
     month_cursor = datetime(start_dt.year, start_dt.month, 1)
     while True:
@@ -382,16 +377,26 @@ def main():
         ensure_dir(interval_dir)
         ensure_dir(year_dir)
         ensure_dir(month_dir)
-        remove_old_csvs(month_dir)
 
         # --- which days of this month are inside the configured range ---
         month_last_day = calendar.monthrange(year, month)[1]
         first_day = start_dt.day if (year, month) == (start_dt.year, start_dt.month) else 1
         last_day = finish_dt.day if (year, month) == (finish_dt.year, finish_dt.month) else month_last_day
 
-        for day in range(first_day, last_day + 1):
-            generate_day_csv(stats, total_files, month_dir, year, month, day,
-                             interval_symbol, interval_ms, candles_per_file)
+        # --- month check: when EVERY expected .csv is already inside the
+        #     month folder, the whole month is skipped untouched ---
+        expected_names = [f'{day:02d}-{month:02d}-{year}.csv'
+                          for day in range(first_day, last_day + 1)]
+        if all(os.path.isfile(os.path.join(month_dir, name))
+               for name in expected_names):
+            stats['skipped'] += len(expected_names)
+            stats['files_done'] += len(expected_names)
+            print_temp(f'[skipped]  Month already complete, all {len(expected_names)} '
+                       f'.csv exist: {os.path.relpath(month_dir, BASE_DIR)}', YELLOW)
+        else:
+            for day in range(first_day, last_day + 1):
+                generate_day_csv(stats, total_files, month_dir, year, month, day,
+                                 interval_symbol, interval_ms, candles_per_file)
 
         if (year, month) == (finish_dt.year, finish_dt.month):
             break
@@ -406,6 +411,9 @@ def main():
     print(f'{BOLD}{MAGENTA}' + completed_text.center(78) + RESET)
     print(f'{GREEN}Total successful API calls & CSV entries : {stats["success"]:,}{RESET}')
     print(f'{RED}Total failed API calls & CSV entries     : {stats["failed"]:,}{RESET}')
+    if stats['skipped']:
+        print(f'{YELLOW}.csv files skipped (already existed)     : '
+              f'{stats["skipped"]:,}{RESET}')
     if stats['partial_files']:
         print(f'{YELLOW}Incomplete .csv files                    : '
               f'{len(stats["partial_files"]):,}{RESET}')
@@ -414,7 +422,12 @@ def main():
         if len(stats['partial_files']) > 10:
             print(f'{YELLOW}   - ... and {len(stats["partial_files"]) - 10} more{RESET}')
     else:
-        print(f'{GREEN}All {total_files} .csv files completed with full data{RESET}')
+        if stats['skipped']:
+            print(f'{GREEN}All {total_files} .csv files are present '
+                  f'({total_files - stats["skipped"]:,} generated, '
+                  f'{stats["skipped"]:,} skipped){RESET}')
+        else:
+            print(f'{GREEN}All {total_files} .csv files completed with full data{RESET}')
     print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
 
 
