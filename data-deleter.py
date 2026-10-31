@@ -8,6 +8,8 @@
 #      is the WHOLE Data folder, so it can be wiped in one go).
 #  Every deletion still asks for a typed 'yes' first.
 #  Nothing outside the Data folder can ever be deleted.
+#  The terminal is wiped between steps (menus, warnings, results),
+#  so only the CURRENT screen is ever visible - no scrolling mess.
 # =====================================================================
 
 import os
@@ -31,7 +33,8 @@ RED = '\033[91m'
 CYAN = '\033[96m'
 MAGENTA = '\033[95m'
 
-CLEAR_SCREEN = '\033[2J\033[H'   # clears the terminal, cursor back home
+CLEAR_SCREEN = '\033[2J\033[3J\033[H'   # clears the screen, wipes the old
+# screens kept in the scrollback above it, then puts the cursor back home
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, 'Data')
@@ -103,9 +106,16 @@ def pause():
 # ---------------------------------------------------------------
 #  Screen rendering
 # ---------------------------------------------------------------
+def clear_screen():
+    """Wipes the whole terminal (previous screens included), so only
+    the current screen stays visible."""
+    sys.stdout.write(CLEAR_SCREEN)
+    sys.stdout.flush()
+
+
 def render_screen(current_path, dirs, files):
     """Clears the terminal and draws the header + the numbered items."""
-    sys.stdout.write(CLEAR_SCREEN)
+    clear_screen()
     print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
     print(f'{BOLD}{MAGENTA}' + ' DATA DELETER '.center(78, '=') + RESET)
     print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
@@ -138,12 +148,13 @@ def render_screen(current_path, dirs, files):
 #  Deletion with confirmation
 # ---------------------------------------------------------------
 def confirm_deletion(target_path, target_size):
-    """Prints the red warning box. Returns True only if the user
-    types exactly 'yes'."""
+    """Wipes the screen and prints the red warning box as its own
+    full screen. Returns True only if the user types exactly 'yes'."""
     if os.path.isdir(target_path):
         details = f'folder with {count_files(target_path)} file(s) inside'
     else:
         details = 'single file'
+    clear_screen()
     print()
     print(f'{RED}{BOLD}' + '=' * 78 + RESET)
     print(f'{RED}{BOLD}  WARNING - PERMANENT DELETION{RESET}')
@@ -174,6 +185,7 @@ def delete_target(target_path):
         return False
     STATS['count'] += 1
     STATS['bytes'] += target_size
+    clear_screen()      # the deletion result becomes its own clean screen
     print(f'{GREEN}Deleted: {os.path.relpath(target_path, BASE_DIR)} '
           f'({format_size(target_size)} freed){RESET}')
     return True
@@ -208,9 +220,9 @@ def browse(current_path):
             return 'back'
         if choice == '0':
             delete_target(current_path)
+            pause()                  # let the user read the result screen
             if not os.path.isdir(current_path):
                 return 'deleted'     # this folder is gone -> parent refreshes
-            pause()
             continue
         if choice.isdigit():
             index = int(choice)
@@ -237,12 +249,14 @@ def browse(current_path):
 # ---------------------------------------------------------------
 def main():
     if not os.path.isdir(DATA_DIR):
+        clear_screen()
         print(f'{YELLOW}Nothing to delete: the Data folder does not exist '
               f'({os.path.relpath(DATA_DIR, BASE_DIR)}){RESET}')
         return
 
     result = browse(DATA_DIR)
 
+    clear_screen()      # the closing summary becomes its own clean screen
     print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
     if result == 'deleted':
         print(f'{GREEN}The Data folder has been completely deleted{RESET}')
