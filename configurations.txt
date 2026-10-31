@@ -1,0 +1,19 @@
+# =====================================================================
+#  DATASET GENERATOR - SETTINGS
+#  Change the values below; you never need to touch the code.
+#  Lines starting with # are comments and are ignored.
+# =====================================================================
+
+# trade : which currency pair to download, exactly as Binance writes it.
+#         Examples: BTCUSDT, ETHUSDT, SOLUSDT
+trade = BTCUSDT
+
+# startDate / finishDate : first and last day to download (both included).
+#         Must use the format day-month-year (dd-mm-yyyy).
+startDate  = 01-01-2026
+finishDate = 30-10-2026
+
+# interval : size of one candle.
+#         Format: number-second / number-minute / number-hour / number-day
+#         Examples: 15-second, 5-minute, 30-minute, 4-hour, 1-day
+interval = 5-minute

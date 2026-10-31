@@ -20,12 +20,74 @@ import pandas as pd
 import requests
 
 # ---------------------------------------------------------------
-#  CONFIGURATION  (change the trade / interval whenever needed)
+#  CONFIGURATION  (read automatically from configurations.txt)
+#  The settings file must sit in the same folder as this script.
 # ---------------------------------------------------------------
-trade = 'BTCUSDT'
-startDate = '01-01-2026'
-finishDate = '29-10-2026'
-interval = '5-minute'
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           'configurations.txt')
+REQUIRED_KEYS = ('trade', 'startDate', 'finishDate', 'interval')
+
+
+def load_config(config_path):
+    """Reads every user setting from configurations.txt.
+
+    Accepted lines:  key = value          (spaces around '=' are fine)
+                     key = value  # note  (inline comments are ignored)
+    Blank lines and lines starting with # are skipped.
+    Quoted values like 'BTCUSDT' or "BTCUSDT" are accepted too.
+    """
+    try:
+        with open(config_path, 'r', encoding='utf-8') as config_file:
+            raw_lines = config_file.readlines()
+    except FileNotFoundError:
+        raise SystemExit(
+            f"ERROR: configurations.txt was not found next to this script "
+            f"(looked at: {config_path})."
+        )
+
+    values = {}
+    for line_number, raw_line in enumerate(raw_lines, start=1):
+        line = raw_line.split('#', 1)[0].strip()      # drop comments
+        if not line:
+            continue
+        if '=' not in line:
+            raise SystemExit(
+                f"ERROR: configurations.txt line {line_number} has no '=' "
+                f"(expected 'key = value'): {raw_line.strip()!r}"
+            )
+        key, _, text = line.partition('=')
+        key = key.strip()
+        text = text.strip().strip('"').strip("'").strip()
+        if not key:
+            raise SystemExit(
+                f"ERROR: configurations.txt line {line_number} has an empty "
+                f"key: {raw_line.strip()!r}"
+            )
+        if key in values:
+            print(f"WARNING: configurations.txt line {line_number} redefines "
+                  f"'{key}' (last value wins)")
+        values[key] = text
+
+    missing = [key for key in REQUIRED_KEYS if key not in values or not values[key]]
+    if missing:
+        raise SystemExit(
+            f"ERROR: configurations.txt is missing the required setting(s): "
+            f"{', '.join(missing)}"
+        )
+
+    for key in values:
+        if key not in REQUIRED_KEYS:
+            print(f"WARNING: configurations.txt contains unknown setting "
+                  f"'{key}' (allowed: {', '.join(REQUIRED_KEYS)})")
+
+    return values
+
+
+_config = load_config(CONFIG_FILE)
+trade = _config['trade']
+startDate = _config['startDate']
+finishDate = _config['finishDate']
+interval = _config['interval']
 
 # ---------------------------------------------------------------
 #  API / general constants
