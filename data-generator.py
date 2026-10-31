@@ -8,11 +8,17 @@
 # - Folders / subfolders: checked first, created only if missing.
 # - .csv files: ALWAYS deleted and rebuilt (data is redone every run).
 # - Every failed API call is redone automatically (do-while style).
+# - Terminal output has two kinds of messages:
+#     PERMANENT (banner, warnings, final summary) stay on screen.
+#     TEMPORARY (folders, api calls, finished csvs, retries) overwrite
+#     each other on one single line, so only one is visible at a time.
 # =====================================================================
 
 import os
 import glob
+import sys
 import time
+import shutil
 import calendar
 from datetime import datetime, timezone
 
@@ -115,11 +121,16 @@ CSV_COLUMNS = [
 
 # ---------------------------------------------------------------
 #  Terminal colours (ANSI) - every print statement is colour coded:
-#    GREEN   = permanent success prints
+#    GREEN   = success prints
 #    YELLOW  = folder already exists / warnings
 #    RED     = failed API calls
 #    CYAN    = temporary progress prints
 #    MAGENTA = headers and final summaries
+#
+#  Print behaviour:
+#    PERMANENT messages (banner, warnings, final summary) stay on screen.
+#    TEMPORARY messages (folders, api calls, finished csvs, retries)
+#    overwrite each other on ONE line, so only the latest one is visible.
 # ---------------------------------------------------------------
 os.system('')               # enables ANSI colour codes on Windows consoles
 RESET = '\033[0m'
@@ -130,9 +141,36 @@ RED = '\033[91m'
 CYAN = '\033[96m'
 MAGENTA = '\033[95m'
 
+CLEAR_LINE = '\033[2K'      # erases the whole current line (temporary messages)
+TERMINAL_WIDTH = shutil.get_terminal_size((80, 20)).columns
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 UNIT_MS = {'s': 1_000, 'm': 60_000, 'h': 3_600_000, 'd': 86_400_000}
+
+
+# ---------------------------------------------------------------
+#  Terminal print helpers (temporary vs permanent messages)
+# ---------------------------------------------------------------
+def print_temp(text, colour=CYAN):
+    """Prints a temporary message that REPLACES the previous temporary
+    message on the same line, so only one is visible at any time."""
+    visible = text[:TERMINAL_WIDTH - 1]     # never wrap -> no line ghosts
+    sys.stdout.write('\r' + CLEAR_LINE + colour + visible + RESET)
+    sys.stdout.flush()
+
+
+def end_temp_line():
+    """Erases the current temporary message (called before permanent prints)."""
+    sys.stdout.write('\r' + CLEAR_LINE)
+    sys.stdout.flush()
+
+
+def print_perm(text, colour=''):
+    """Erases the temporary message, then prints a PERMANENT message
+    that stays on screen."""
+    end_temp_line()
+    print(colour + text + RESET if colour else text)
 
 
 # ---------------------------------------------------------------
@@ -170,25 +208,28 @@ def convert_interval(raw_interval):
 #  Helpers: folder handling and timestamps
 # ---------------------------------------------------------------
 def ensure_dir(path):
-    """Checks first whether the folder already exists, creates it if not,
-    and prints the path either way (permanent print statement)."""
+    """Checks first whether the folder already exists, creates it if not.
+    The result is shown as a TEMPORARY message (one line at a time)."""
+    shown = os.path.relpath(path, BASE_DIR)
     if os.path.isdir(path):
-        print(f"{YELLOW}[exists]   Folder already identified: {path}{RESET}")
+        print_temp(f'[exists]   Folder already identified: {shown}', YELLOW)
     else:
         os.makedirs(path, exist_ok=True)
-        print(f"{GREEN}[created]  Folder successfully created: {path}{RESET}")
+        print_temp(f'[created]  Folder successfully created: {shown}', GREEN)
 
 
 def remove_old_csvs(month_dir):
     """All .csv files inside the month folder are always deleted
-    (the information inside is redone), no checking needed here."""
+    (the information inside is redone), no checking needed here.
+    Shown as a TEMPORARY message."""
     removed = 0
     for old_file in glob.glob(os.path.join(month_dir, '*.csv')):
         os.remove(old_file)
         removed += 1
     if removed:
-        print(f"{CYAN}Removed {removed} old .csv file(s) "
-              f"from {month_dir} so they can be rebuilt{RESET}")
+        print_temp(f'Removed {removed} old .csv file(s) from '
+                   f'{os.path.relpath(month_dir, BASE_DIR)} so they can be rebuilt',
+                   CYAN)
 
 
 def ms_to_string(ms):
@@ -199,10 +240,14 @@ def ms_to_string(ms):
 # ---------------------------------------------------------------
 #  One .csv file = the data of one single day
 # ---------------------------------------------------------------
-def generate_day_csv(stats, month_dir, year, month, day,
+def generate_day_csv(stats, total_files, month_dir, year, month, day,
                      interval_symbol, interval_ms, candles_per_file):
     filename = f'{day:02d}-{month:02d}-{year}.csv'
     filepath = os.path.join(month_dir, filename)
+
+    # prefix shown on every temporary message of this day
+    progress = (f"[Day {stats['files_done'] + 1}/{total_files} | "
+                f"Entries: {stats['success']:,}] ")
 
     day_start_ms = int(datetime(year, month, day, tzinfo=timezone.utc).timestamp() * 1000)
     last_open_ms = day_start_ms + (candles_per_file - 1) * interval_ms
@@ -233,9 +278,9 @@ def generate_day_csv(stats, month_dir, year, month, day,
                 break
             except (requests.exceptions.RequestException, ValueError) as error:
                 stats['failed'] += 1
-                print(f"{RED}Failed API call for {filename} "
-                      f"(operations in work {total_rows}/{candles_per_file}) "
-                      f": {error} -> retrying{RESET}")
+                print_temp(progress + f"Failed API call for {filename} "
+                                      f"(operations in work {total_rows}/{candles_per_file}) "
+                                      f": {error} -> retrying", RED)
                 time.sleep(RETRY_DELAY)
 
         if not klines:          # Binance returned nothing -> stop this day safely
@@ -243,8 +288,9 @@ def generate_day_csv(stats, month_dir, year, month, day,
 
         stats['success'] += len(klines)
         total_rows += len(klines)
-        print(f"{CYAN}Successful API call for {filename} "
-              f"(operations in work {total_rows}/{candles_per_file}){RESET}")
+        print_temp(progress + f"Successful API call for {filename} "
+                              f"(operations in work {total_rows}/{candles_per_file})",
+                   CYAN)
 
         # --- build the pandas DataFrame with the requested columns ---
         parsed_rows = []
@@ -275,13 +321,18 @@ def generate_day_csv(stats, month_dir, year, month, day,
 
         time.sleep(API_DELAY)   # respect the Binance rate limits between calls
 
-    # --- permanent print statement: the .csv finished being completed ---
+    # --- temporary print statement: the .csv finished being completed ---
     if total_rows == candles_per_file:
-        print(f"{GREEN}CSV finished with data: {filepath} "
-              f"({total_rows} entries){RESET}")
+        print_temp(progress + f"CSV finished with data: {filename} "
+                              f"({total_rows} entries)", GREEN)
     else:
-        print(f"{YELLOW}WARNING: {filepath} finished with {total_rows}/{candles_per_file} "
-              f"entries (incomplete or missing source data){RESET}")
+        # permanent: a partial file is a data-quality warning the user
+        # must not miss, so it stays on screen and goes to the summary
+        stats['partial_files'].append(filepath)
+        print_perm(f"WARNING: {filepath} finished with {total_rows}/{candles_per_file} "
+                   f"entries (incomplete or missing source data)", YELLOW)
+
+    stats['files_done'] += 1
 
 
 # ---------------------------------------------------------------
@@ -298,7 +349,7 @@ def main():
     total_files = (finish_dt - start_dt).days + 1    # e.g. 302 .csv files
     total_expected_ops = total_files * candles_per_file
 
-    # --- temporary print statements: precalculated values for the user ---
+    # --- permanent print statements: precalculated values for the user ---
     banner = f'{BOLD}{MAGENTA}' + '=' * 78 + RESET
     print(banner)
     print(f'{BOLD}{MAGENTA}' + f' DATASET GENERATOR '.center(78, '=') + RESET)
@@ -311,7 +362,7 @@ def main():
     print(f'Expected total work  : {total_expected_ops:,} operations{RESET}')
     print(banner)
 
-    stats = {'success': 0, 'failed': 0}
+    stats = {'success': 0, 'failed': 0, 'files_done': 0, 'partial_files': []}
 
     month_cursor = datetime(start_dt.year, start_dt.month, 1)
     while True:
@@ -337,7 +388,7 @@ def main():
         last_day = finish_dt.day if (year, month) == (finish_dt.year, finish_dt.month) else month_last_day
 
         for day in range(first_day, last_day + 1):
-            generate_day_csv(stats, month_dir, year, month, day,
+            generate_day_csv(stats, total_files, month_dir, year, month, day,
                              interval_symbol, interval_ms, candles_per_file)
 
         if (year, month) == (finish_dt.year, finish_dt.month):
@@ -348,11 +399,21 @@ def main():
             month_cursor = datetime(year, month + 1, 1)
 
     # --- permanent print statements: final totals (one number each) ---
+    end_temp_line()     # erase the last temporary message before the summary
     completed_text = f'Dataset for {trade} | {interval} | {startDate} -> {finishDate} completed'
     print(banner)
     print(f'{BOLD}{MAGENTA}' + completed_text.center(78) + RESET)
     print(f'{GREEN}Total successful API calls & CSV entries : {stats["success"]:,}{RESET}')
     print(f'{RED}Total failed API calls & CSV entries     : {stats["failed"]:,}{RESET}')
+    if stats['partial_files']:
+        print(f'{YELLOW}Incomplete .csv files                    : '
+              f'{len(stats["partial_files"]):,}{RESET}')
+        for partial_path in stats['partial_files'][:10]:
+            print(f'{YELLOW}   - {partial_path}{RESET}')
+        if len(stats['partial_files']) > 10:
+            print(f'{YELLOW}   - ... and {len(stats["partial_files"]) - 10} more{RESET}')
+    else:
+        print(f'{GREEN}All {total_files} .csv files completed with full data{RESET}')
     print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
 
 
