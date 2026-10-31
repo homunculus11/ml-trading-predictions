@@ -116,9 +116,7 @@ def clear_screen():
 def render_screen(current_path, dirs, files):
     """Clears the terminal and draws the header + the numbered items."""
     clear_screen()
-    print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
     print(f'{BOLD}{MAGENTA}' + ' DATA DELETER '.center(78, '=') + RESET)
-    print(f'{BOLD}{MAGENTA}' + '=' * 78 + RESET)
     print(f'{CYAN}Current location : {os.path.relpath(current_path, BASE_DIR)}{RESET}')
     print(f'{CYAN}Contents         : {len(dirs)} folder(s), {len(files)} file(s) '
           f'| size: {format_size(get_size(current_path))}{RESET}')
@@ -208,7 +206,6 @@ def browse(current_path):
             print('  [b] Back to the previous folder')
         print('  [q] Quit the deleter')
         print(f'{MAGENTA}' + '-' * 78 + RESET)
-        print(f'{CYAN}A folder number opens it instantly; a <file> number deletes it{RESET}')
         choice = read_choice('Select a number or an option: ')
         if choice is None:          # Ctrl+C or closed input -> quit safely
             return 'quit'
