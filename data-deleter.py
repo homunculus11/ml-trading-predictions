@@ -124,12 +124,12 @@ def render_screen(current_path, dirs, files):
     for name in dirs:
         index += 1
         full = os.path.join(current_path, name)
-        print(f'  [{index:>3}] {name.ljust(name_width)}  <folder>  '
+        print(f'  [{index:>2}] {name.ljust(name_width)}  <folder>  '
               f'{format_size(get_size(full)):>12}  ({count_files(full)} files)')
     for name in files:
         index += 1
         full = os.path.join(current_path, name)
-        print(f'  [{index:>3}] {name.ljust(name_width)}  <file>    '
+        print(f'  [{index:>2}] {name.ljust(name_width)}  <file>    '
               f'{format_size(get_size(full)):>12}')
     print()
 
