@@ -1,6 +1,6 @@
 # Folders to ignore
 .freebuff/
-Data/
+Data/ 
 
 # Files to ignore
 configurations.txt
