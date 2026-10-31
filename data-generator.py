@@ -2,7 +2,7 @@
 #  Binance klines dataset generator  (terminal only, no GUI)
 #
 #  Folder structure created by this script:
-#      <script dir>/Data/BTCUSDT/5-minute/2026/January/01-01-2026.csv
+#      <script dir>/Data/BTCUSDT/5-minute/2026/1-January/01-01-2026.csv
 #
 #  Every .csv contains the klines (candles) of one single day.
 # - Folders / subfolders: checked first, created only if missing.
@@ -373,7 +373,7 @@ def main():
         trade_dir = os.path.join(data_dir, trade)
         interval_dir = os.path.join(trade_dir, interval)
         year_dir = os.path.join(interval_dir, str(year))
-        month_dir = os.path.join(year_dir, month_cursor.strftime('%B'))
+        month_dir = os.path.join(year_dir, f"{month_cursor.month}-{month_cursor.strftime('%B')}")
 
         ensure_dir(data_dir)
         ensure_dir(trade_dir)
