@@ -2,10 +2,11 @@
 #  Data folder deleter  (terminal only, no GUI)
 #
 #  Interactive menu to delete what data-generator.py downloaded:
-#    - [0] deletes the WHOLE Data folder in one go, or
-#    - walk inside it (folder -> subfolder -> ... -> subfolder) and
-#      delete any subfolder or .csv file selected by number.
-#  Every deletion first asks for a typed 'yes' confirmation.
+#    - type a folder NUMBER to open it instantly (no extra step), or
+#    - type a file NUMBER to delete that .csv file, or
+#    - [0] deletes the folder you are currently in (at the start this
+#      is the WHOLE Data folder, so it can be wiped in one go).
+#  Every deletion still asks for a typed 'yes' first.
 #  Nothing outside the Data folder can ever be deleted.
 # =====================================================================
 
@@ -181,39 +182,6 @@ def delete_target(target_path):
 # ---------------------------------------------------------------
 #  Menus
 # ---------------------------------------------------------------
-def select_item_action(entry_path):
-    """Menu shown after picking a numbered item: open it (folders only)
-    or delete it. Returns 'open', 'deleted' or None (cancel / failure)."""
-    is_dir = os.path.isdir(entry_path)
-    kind = 'FOLDER' if is_dir else 'FILE'
-    while True:
-        print()
-        print(f'{CYAN}You selected the {kind}: '
-              f'{os.path.relpath(entry_path, BASE_DIR)} '
-              f'({format_size(get_size(entry_path))}){RESET}')
-        print(f'{MAGENTA}' + '-' * 78 + RESET)
-        if is_dir:
-            print('  [1] Open this folder (go inside)')
-            print('  [2] DELETE this folder permanently')
-            print('  [0] Cancel - back to the menu')
-        else:
-            print('  [1] DELETE this file permanently')
-            print('  [0] Cancel - back to the menu')
-        print(f'{MAGENTA}' + '-' * 78 + RESET)
-        choice = read_choice('Select an option: ')
-        if choice is None or choice == '0':   # Ctrl+C counts as cancel too
-            return None
-        if is_dir and choice == '1':
-            return 'open'
-        if choice == '2' or (not is_dir and choice == '1'):
-            if delete_target(entry_path):
-                pause()
-                return 'deleted'
-            pause()
-            return None
-        print(f'{YELLOW}Invalid option, please try again{RESET}')
-
-
 def browse(current_path):
     """The main walking loop for one folder: renders it, reads the
     user's choice and reacts. Returns 'quit', 'back' or 'deleted'."""
@@ -228,7 +196,8 @@ def browse(current_path):
             print('  [b] Back to the previous folder')
         print('  [q] Quit the deleter')
         print(f'{MAGENTA}' + '-' * 78 + RESET)
-        choice = read_choice('Select an item number or an option: ')
+        print(f'{CYAN}A folder number opens it instantly; a <file> number deletes it{RESET}')
+        choice = read_choice('Select a number or an option: ')
         if choice is None:          # Ctrl+C or closed input -> quit safely
             return 'quit'
         choice = choice.lower()
@@ -247,15 +216,17 @@ def browse(current_path):
             index = int(choice)
             if 1 <= index <= len(dirs) + len(files):
                 if index <= len(dirs):
+                    # folder: open it instantly, no extra confirmation step
                     entry_path = os.path.join(current_path, dirs[index - 1])
-                else:
-                    entry_path = os.path.join(current_path,
-                                              files[index - 1 - len(dirs)])
-                action = select_item_action(entry_path)
-                if action == 'open':
                     result = browse(entry_path)
                     if result == 'quit':
                         return 'quit'
+                else:
+                    # file: the only useful action is deleting it
+                    entry_path = os.path.join(current_path,
+                                              files[index - 1 - len(dirs)])
+                    delete_target(entry_path)
+                    pause()
                 continue
         print(f'{YELLOW}Invalid option, please try again{RESET}')
         pause()
