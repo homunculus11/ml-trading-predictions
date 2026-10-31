@@ -12,6 +12,8 @@
 #     PERMANENT (banner, warnings, final summary) stay on screen.
 #     TEMPORARY (folders, api calls, finished csvs, retries) overwrite
 #     each other on one single line, so only one is visible at a time.
+# - Every temporary day message carries a progress prefix with the
+#   capitalised format  [Day N/M | Entries: X]  (user-chosen styling).
 # =====================================================================
 
 import os
@@ -246,6 +248,7 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
     filepath = os.path.join(month_dir, filename)
 
     # prefix shown on every temporary message of this day
+    # (formatting note: 'Day' and 'Entries' are deliberately capitalised)
     progress = (f"[Day {stats['files_done'] + 1}/{total_files} | "
                 f"Entries: {stats['success']:,}] ")
 
@@ -351,7 +354,6 @@ def main():
 
     # --- permanent print statements: precalculated values for the user ---
     banner = f'{BOLD}{MAGENTA}' + '=' * 78 + RESET
-    print(banner)
     print(f'{BOLD}{MAGENTA}' + f' DATASET GENERATOR '.center(78, '=') + RESET)
     print(f'{CYAN}Trade configured     : {trade}')
     print(f'Date range           : {startDate} -> {finishDate}')
@@ -401,7 +403,6 @@ def main():
     # --- permanent print statements: final totals (one number each) ---
     end_temp_line()     # erase the last temporary message before the summary
     completed_text = f'Dataset for {trade} | {interval} | {startDate} -> {finishDate} completed'
-    print(banner)
     print(f'{BOLD}{MAGENTA}' + completed_text.center(78) + RESET)
     print(f'{GREEN}Total successful API calls & CSV entries : {stats["success"]:,}{RESET}')
     print(f'{RED}Total failed API calls & CSV entries     : {stats["failed"]:,}{RESET}')
