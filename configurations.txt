@@ -10,8 +10,11 @@ trade = BTCUSDT
 
 # startDate / finishDate : first and last day to download (both included).
 #         Must use the format day-month-year (dd-mm-yyyy).
+#         TIP: finishDate can be a FUTURE date - every script automatically
+#         caps it at today (UTC), so the dataset keeps growing day by day
+#         and the model always trains on the latest few hours too.
 startDate  = 01-01-2026
-finishDate = 30-10-2026
+finishDate = 31-12-2026
 
 # interval : size of one candle.
 #         Format: number-second / number-minute / number-hour / number-day

@@ -23,6 +23,7 @@ import glob
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 import joblib
@@ -40,7 +41,11 @@ HOLDOUT_FRACTION = 0.20   # newest 20% of the data is kept unseen for scoring
 RETURN_LAGS = (1, 3, 6, 12, 36, 72)   # candles used for the return features
 WARMUP = 100              # candles of history needed to compute one feature row
 MIN_TRAIN_ROWS = 2000     # refuse to train on less data than this
-MODEL_VERSION = 1         # bump it to force every model to retrain
+MODEL_VERSION = 2         # bump it to force every model to retrain
+RETRAIN_AFTER_MINUTES = 15  # retrain when the newest candle on disk is this
+                            # much newer than the data the model was trained
+                            # on - this is what keeps the model in touch
+                            # with the latest few hours before predicting
 
 # ---------------------------------------------------------------
 #  Terminal colours (same convention as the other scripts)
@@ -63,6 +68,16 @@ MODEL_DIR = os.path.join(BASE_DIR, 'Model')
 DATE_FORMAT = '%d-%m-%Y'
 UNIT_MS = {'s': 1_000, 'm': 60_000, 'h': 3_600_000, 'd': 86_400_000}
 REQUIRED_KEYS = ('trade', 'startDate', 'finishDate', 'interval')
+
+# Fixed English month names - strftime('%B') follows the system locale and
+# would create different folder names on non-English computers.
+MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+               'August', 'September', 'October', 'November', 'December']
+
+
+def month_dir_name(month):
+    """'11-November' style folder name, independent of the system locale."""
+    return f'{month}-{MONTH_NAMES[month - 1]}'
 
 CSV_COLUMNS = ['Open_Time', 'Open', 'High', 'Low', 'Close', 'Volume',
                'Close_Time', 'Quote_Volume', 'Trades', 'Taker_Buy_Base',
@@ -146,8 +161,7 @@ def expected_csvs(cfg):
     paths = []
     day = start
     while day <= last:
-        month_dir = os.path.join(root, str(day.year),
-                                 f"{day.month}-{day.strftime('%B')}")
+        month_dir = os.path.join(root, str(day.year), month_dir_name(day.month))
         paths.append(os.path.join(month_dir,
                                   f'{day.day:02d}-{day.month:02d}-{day.year}.csv'))
         day += timedelta(days=1)
@@ -159,15 +173,22 @@ def list_csvs(cfg):
                             recursive=True))
 
 
-def model_paths(cfg):
+def model_paths(cfg, tag=''):
+    """tag='' -> the main model. A tag like 'demo' -> a separate second
+    model with its own files, so experiments never overwrite production."""
     stem = f"{cfg['trade']}_{cfg['interval']}"
+    if tag:
+        stem += f'_{tag}'
     return (os.path.join(MODEL_DIR, stem + '.joblib'),
             os.path.join(MODEL_DIR, stem + '.json'))
 
 
-def current_signature(cfg):
+def current_signature(cfg, horizon_minutes=HORIZON_MINUTES):
     """Everything that, when changed, makes the saved model outdated:
-    settings, tuning constants and the data files (count + total size)."""
+    the settings and the tuning constants. HOW RECENT the data is is
+    checked separately through the candle timestamps (see model_is_current
+    and data_is_fresh), so a growing today-file does not force a full
+    retrain on every single run."""
     files = list_csvs(cfg)
     return {
         'model_version': MODEL_VERSION,
@@ -175,18 +196,61 @@ def current_signature(cfg):
         'interval': cfg['interval'],
         'startDate': cfg['startDate'],
         'finishDate': cfg['finishDate'],
-        'horizon_minutes': HORIZON_MINUTES,
+        'horizon_minutes': round(float(horizon_minutes), 6),
         'half_life_days': HALF_LIFE_DAYS,
         'holdout_fraction': HOLDOUT_FRACTION,
+        'return_lags': list(RETURN_LAGS),
+        'warmup': WARMUP,
         'csv_files': len(files),
-        'csv_bytes': int(sum(os.path.getsize(path) for path in files)),
     }
 
 
-def model_is_current(cfg):
+def newest_candle_time(cfg):
+    """Timestamp of the newest candle saved on disk. Reads ONLY the last
+    line of the newest daily .csv, so it stays fast even on huge datasets.
+    Returns None when nothing readable is found."""
+    best_date, best_path = None, None
+    for path in list_csvs(cfg):
+        stem = os.path.basename(path)[:-4]
+        try:
+            day = datetime.strptime(stem, '%d-%m-%Y').date()
+        except ValueError:
+            continue                      # ignore files not named dd-mm-yyyy
+        if best_date is None or day > best_date:
+            best_date, best_path = day, path
+    if best_path is None:
+        return None
+    try:
+        last_line = ''
+        with open(best_path, 'r', encoding='utf-8') as handle:
+            for line in handle:
+                if line.strip():
+                    last_line = line
+        return pd.to_datetime(last_line.split(',')[0])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def data_is_fresh(cfg):
+    """True when the newest candle on disk is the last CLOSED candle, i.e.
+    today's file really contains every candle that has finished so far.
+    (Candles that are still open are never saved - see data-generator.py.)"""
+    _symbol, interval_ms = convert_interval(cfg['interval'])
+    newest = newest_candle_time(cfg)
+    if newest is None:
+        return False
+    now_ms = int(time.time() * 1000)
+    last_closed_open = (now_ms // interval_ms) * interval_ms - interval_ms
+    return bool(newest >= pd.to_datetime(last_closed_open, unit='ms'))
+
+
+def model_is_current(cfg, tag=''):
     """Verifies through the saved files whether training can be skipped.
+    A model counts as current when the settings match AND it was trained on
+    data at most RETRAIN_AFTER_MINUTES older than the newest candle on disk -
+    that is how every prediction stays anchored in the latest few hours.
     Returns (True/False, reason text)."""
-    model_file, meta_file = model_paths(cfg)
+    model_file, meta_file = model_paths(cfg, tag)
     if not (os.path.isfile(model_file) and os.path.isfile(meta_file)):
         return False, 'no saved model found'
     try:
@@ -195,11 +259,21 @@ def model_is_current(cfg):
     except (OSError, ValueError):
         return False, 'metadata file is unreadable'
     saved = meta.get('signature', {})
-    now = current_signature(cfg)
+    now = current_signature(
+        cfg, horizon_minutes=meta.get('horizon_minutes', HORIZON_MINUTES))
     for key, value in now.items():
         if saved.get(key) != value:
             return False, f"'{key}' changed ({saved.get(key)} -> {value})"
-    return True, 'settings and data match the saved model'
+    if meta.get('data_end'):
+        newest = newest_candle_time(cfg)
+        if newest is not None:
+            stale_minutes = ((newest - pd.to_datetime(meta['data_end']))
+                             .total_seconds() / 60)
+            if stale_minutes > RETRAIN_AFTER_MINUTES:
+                return False, (f'the model saw data only up to {meta["data_end"]} '
+                               f'but the newest candle is {stale_minutes:.0f} min '
+                               f'newer (> {RETRAIN_AFTER_MINUTES} min)')
+    return True, 'settings match and the data is fresh enough'
 
 
 # ---------------------------------------------------------------
@@ -369,22 +443,35 @@ def evaluate(regressor, classifier, X_test, y_test):
 # ---------------------------------------------------------------
 #  TRAINING  (called by main.py)
 # ---------------------------------------------------------------
-def train(cfg):
-    print(f'{BOLD}{MAGENTA}' + ' TRAINING '.center(78, '=') + RESET)
+def train(cfg, horizon_candles_override=None, tag=''):
+    """Trains both models and saves them.
+
+    horizon_candles_override: None -> the standard HORIZON_MINUTES forecast;
+                              1    -> a 1-candle horizon (used by demo-trader.py
+                                      for the 5-minute buy/sell game).
+    tag:                      ''   -> the main model files; any other tag
+                                      (e.g. 'demo') saves a SECOND model that
+                                      lives next to the main one.
+    """
+    header = ' TRAINING ' if not tag else f' TRAINING ({tag} model) '
+    print(f'{BOLD}{MAGENTA}' + header.center(78, '=') + RESET)
     interval_symbol, interval_ms = convert_interval(cfg['interval'])
-    horizon = horizon_candles(interval_ms)
+    horizon = (horizon_candles_override if horizon_candles_override
+               else horizon_candles(interval_ms))
+    horizon_minutes = horizon * interval_ms / 60_000
 
     print(f'{CYAN}Loading .csv files ...{RESET}')
     candles = load_data(cfg)
+    data_end = candles['Open_Time'].iloc[-1]
     print(f'{CYAN}Candles loaded      : {len(candles):,} '
-          f'({candles["Open_Time"].iloc[0]} -> {candles["Open_Time"].iloc[-1]}){RESET}')
+          f'({candles["Open_Time"].iloc[0]} -> {data_end}){RESET}')
 
     X, y, times = make_dataset(candles, interval_ms, horizon)
     if len(X) < MIN_TRAIN_ROWS:
         raise SystemExit(f'ERROR: only {len(X)} usable rows (need {MIN_TRAIN_ROWS}). '
                          f'Download a longer date range or a smaller interval.')
     print(f'{CYAN}Usable training rows: {len(X):,} | features: {len(FEATURE_NAMES)} '
-          f'| horizon: {horizon} candle(s) = {horizon * interval_ms // 60_000} min{RESET}')
+          f'| horizon: {horizon} candle(s) = {horizon_minutes:.0f} min{RESET}')
     print(f'{CYAN}Recency weighting   : half-life {HALF_LIFE_DAYS} days '
           f'(oldest row weight {recency_weights(times).min():.4f}, newest 1.0){RESET}')
 
@@ -394,6 +481,9 @@ def train(cfg):
     X_train, y_train, t_train = X.iloc[:train_end], y.iloc[:train_end], times.iloc[:train_end]
     X_test, y_test = X.iloc[cut:], y.iloc[cut:]
 
+    if len(X_test) == 0:
+        raise SystemExit('ERROR: the newest holdout slice is empty - lower '
+                         'HOLDOUT_FRACTION or download more data.')
     if (y_train > 0).nunique() < 2:
         raise SystemExit('ERROR: the training data never goes both up and down.')
 
@@ -407,9 +497,9 @@ def train(cfg):
     regressor, classifier = fit_models(X, y, times)
 
     os.makedirs(MODEL_DIR, exist_ok=True)
-    model_file, meta_file = model_paths(cfg)
+    model_file, meta_file = model_paths(cfg, tag)
     trained_at = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
-    signature = current_signature(cfg)
+    signature = current_signature(cfg, horizon_minutes=horizon_minutes)
     bundle = {
         'regressor': regressor,
         'classifier': classifier,
@@ -419,14 +509,18 @@ def train(cfg):
         'interval_symbol': interval_symbol,
         'interval_ms': interval_ms,
         'horizon_candles': horizon,
+        'horizon_minutes': horizon_minutes,
+        'tag': tag,
         'metrics': metrics,
         'trained_at': trained_at,
-        'data_end': str(candles['Open_Time'].iloc[-1]),
+        'data_end': str(data_end),
     }
     joblib.dump(bundle, model_file)
     with open(meta_file, 'w', encoding='utf-8') as handle:
         json.dump({'signature': signature, 'metrics': metrics,
-                   'trained_at': trained_at, 'rows': int(len(X))}, handle, indent=2)
+                   'trained_at': trained_at, 'rows': int(len(X)),
+                   'data_end': str(data_end), 'horizon_minutes': horizon_minutes,
+                   'tag': tag}, handle, indent=2)
 
     # --- report ---
     print(f'{BOLD}{MAGENTA}' + ' VALIDATION RESULT (unseen newest data) '.center(78, '-') + RESET)
@@ -452,8 +546,8 @@ def train(cfg):
 # ---------------------------------------------------------------
 #  Using the saved model (called by prediction.py)
 # ---------------------------------------------------------------
-def load_model(cfg):
-    model_file, _meta = model_paths(cfg)
+def load_model(cfg, tag=''):
+    model_file, _meta = model_paths(cfg, tag)
     if not os.path.isfile(model_file):
         raise SystemExit('ERROR: no trained model found - run main.py first.')
     return joblib.load(model_file)

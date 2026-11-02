@@ -59,8 +59,8 @@ def api_get(path, params=None):
         except (requests.exceptions.RequestException, ValueError) as error:
             last_error = error
             if attempt < MAX_ATTEMPTS:
-                print(f'{RED}API call failed ({error}) - retry {attempt}/'
-                      f'{MAX_ATTEMPTS - 1}{RESET}')
+                print(f'{RED}API call failed ({error}) - attempt {attempt}/'
+                      f'{MAX_ATTEMPTS}, retrying ...{RESET}')
                 time.sleep(RETRY_DELAY)
     raise RuntimeError(f'Binance API unreachable: {last_error}')
 
@@ -78,6 +78,9 @@ def fetch_closed_candles(symbol, interval_symbol):
         now_ms = int(time.time() * 1000)
 
     closed = [k for k in klines if int(k[6]) < now_ms]     # drop the open candle
+    if len(closed) < 2:
+        raise RuntimeError('Binance returned almost no CLOSED candles - '
+                           f'got {len(closed)}. Check the symbol/interval settings.')
     rows = []
     for k in closed:
         rows.append([

@@ -6,9 +6,16 @@
 #
 #  Every .csv contains the klines (candles) of one single day.
 # - Folders / subfolders: checked first, created only if missing.
-# - .csv files: generated ONLY if missing; an existing .csv is left as it is.
-# - A month folder is skipped whole when every expected .csv is already inside.
-# - Every failed API call is redone automatically (do-while style).
+# - .csv files: downloaded when missing; an INCOMPLETE recent file (today's
+#   growing file, or a recent failed download) is rewritten on the next run,
+#   so the dataset always reaches the last closed candle. Old incomplete
+#   files are kept and reported instead (the day may genuinely be shorter).
+# - A month folder is skipped whole when every expected .csv is complete.
+# - Only CLOSED candles are saved: the candle that is still open right now
+#   has a provisional High/Low/Close and must never be frozen into a .csv.
+# - A future finishDate is allowed and simply capped at today (UTC).
+# - Every failed API call is retried a few times, then the run stops with
+#   a clear message (already finished days are kept for the next run).
 # - Terminal output has two kinds of messages:
 #     PERMANENT (banner, warnings, final summary) stay on screen.
 #     TEMPORARY (folders, api calls, finished csvs, retries) overwrite
@@ -22,7 +29,7 @@ import sys
 import time
 import shutil
 import calendar
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import requests
@@ -104,8 +111,11 @@ BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines'
 API_PAGE_LIMIT = 1000        # max klines Binance returns per single API call
 API_DELAY = 0.1              # seconds between every API call (rate limits)
 RETRY_DELAY = 1.0            # seconds before retrying a failed API call
+MAX_API_ATTEMPTS = 6         # give up on a failing API call after this many tries
 REQUEST_TIMEOUT = 15         # seconds
 DATE_FORMAT = '%d-%m-%Y'     # startDate / finishDate format
+REPAIR_WINDOW_DAYS = 2       # incomplete daily .csv files younger than this are
+                             # rewritten; today's file is refreshed every run
 
 CSV_COLUMNS = [
     'Open_Time',
@@ -149,6 +159,11 @@ TERMINAL_WIDTH = shutil.get_terminal_size((80, 20)).columns
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 UNIT_MS = {'s': 1_000, 'm': 60_000, 'h': 3_600_000, 'd': 86_400_000}
+
+# Fixed English month names - strftime('%B') follows the system locale and
+# would create different folder names on non-English computers.
+MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+               'August', 'September', 'October', 'November', 'December']
 
 
 # ---------------------------------------------------------------
@@ -225,6 +240,21 @@ def ms_to_string(ms):
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
 
 
+def month_dir_name(month):
+    """'11-November' style folder name, independent of the system locale."""
+    return f'{month}-{MONTH_NAMES[month - 1]}'
+
+
+def file_row_count(path):
+    """Number of candle rows inside a .csv (newline count minus header).
+    Reads the raw bytes, so it is fast even for big 1-second files."""
+    try:
+        with open(path, 'rb') as csv_file:
+            return max(0, csv_file.read().count(b'\n') - 1)
+    except OSError:
+        return -1
+
+
 # ---------------------------------------------------------------
 #  One .csv file = the data of one single day
 # ---------------------------------------------------------------
@@ -238,13 +268,36 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
     progress = (f"[Day {stats['files_done'] + 1}/{total_files} | "
                 f"Entries: {stats['success']:,}] ")
 
-    # --- skip rule: a .csv that already exists is NEVER touched again ---
+    # --- skip / refresh rule ---------------------------------------------
+    #   complete file          -> never touched again
+    #   incomplete OLD file    -> kept, but reported (the day may genuinely
+    #                             be shorter - e.g. a brand new listing)
+    #   incomplete RECENT file -> rewritten (today's file grows all day, so
+    #                             it is refreshed on every single run)
+    day_date = datetime(year, month, day).date()
+    repair_limit = (datetime.now(timezone.utc).date()
+                    - timedelta(days=REPAIR_WINDOW_DAYS))
     if os.path.isfile(filepath):
-        print_temp(progress + f"[skipped] {filename} already exists - left as it is",
-                   YELLOW)
-        stats['skipped'] += 1
-        stats['files_done'] += 1
-        return
+        rows_on_disk = file_row_count(filepath)
+        if rows_on_disk >= candles_per_file:
+            print_temp(progress + f"[skipped] {filename} already exists - left as it is",
+                       YELLOW)
+            stats['skipped'] += 1
+            stats['files_done'] += 1
+            return
+        if day_date < repair_limit:
+            print_temp(progress + f"[kept]     {filename} is incomplete "
+                                  f"({rows_on_disk}/{candles_per_file}) but too "
+                                  f"old to refresh automatically", YELLOW)
+            stats['partial_files'].append(filepath)
+            stats['skipped'] += 1
+            stats['files_done'] += 1
+            return
+        print_temp(progress + f"[refresh]  {filename} incomplete "
+                              f"({rows_on_disk}/{candles_per_file}) - rewriting",
+                   CYAN)
+        os.remove(filepath)
+        stats['refreshed'] += 1
 
     day_start_ms = int(datetime(year, month, day, tzinfo=timezone.utc).timestamp() * 1000)
     last_open_ms = day_start_ms + (candles_per_file - 1) * interval_ms
@@ -263,8 +316,9 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
             'limit': min(API_PAGE_LIMIT, remaining),
         }
 
-        # --- do-while style: the API call is redone until it succeeds ---
-        while True:
+        # --- do-while style: the API call is retried up to MAX_API_ATTEMPTS,
+        #     then the whole run stops instead of looping forever ---
+        for attempt in range(1, MAX_API_ATTEMPTS + 1):
             try:
                 response = requests.get(BINANCE_KLINES_URL,
                                         params=params, timeout=REQUEST_TIMEOUT)
@@ -275,12 +329,27 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
                 break
             except (requests.exceptions.RequestException, ValueError) as error:
                 stats['failed'] += 1
+                if attempt >= MAX_API_ATTEMPTS:
+                    raise SystemExit(
+                        f'ERROR: Binance API unreachable - {error}\n'
+                        f'Gave up after {MAX_API_ATTEMPTS} attempts on {filename}. '
+                        f'Check the internet connection and run the script again '
+                        f'(already finished days are kept).')
                 print_temp(progress + f"Failed API call for {filename} "
                                       f"(operations in work {total_rows}/{candles_per_file}) "
-                                      f": {error} -> retrying", RED)
+                                      f"attempt {attempt}/{MAX_API_ATTEMPTS} -> retrying",
+                           RED)
                 time.sleep(RETRY_DELAY)
 
         if not klines:          # Binance returned nothing -> stop this day safely
+            break
+
+        # --- keep CLOSED candles only: the candle that is still open right
+        #     now has a provisional High/Low/Close and must never be frozen
+        #     into the dataset (same rule as prediction.py) ---
+        now_ms = int(time.time() * 1000)
+        klines = [k for k in klines if int(k[6]) < now_ms]
+        if not klines:
             break
 
         stats['success'] += len(klines)
@@ -322,6 +391,13 @@ def generate_day_csv(stats, total_files, month_dir, year, month, day,
     if total_rows == candles_per_file:
         print_temp(progress + f"CSV finished with data: {filename} "
                               f"({total_rows} entries)", GREEN)
+    elif day_date == datetime.now(timezone.utc).date():
+        # today's file can never be complete before midnight - normal,
+        # so this is a calm temporary line and not a scary warning
+        print_temp(progress + f"CSV updated for today: {filename} "
+                              f"({total_rows} entries so far, grows during the day)",
+                   CYAN)
+        stats['today_files'] += 1
     else:
         # permanent: a partial file is a data-quality warning the user
         # must not miss, so it stays on screen and goes to the summary
@@ -341,6 +417,16 @@ def main():
     if start_dt > finish_dt:
         raise ValueError('startDate must be before finishDate.')
 
+    # --- never ask Binance about days that have not happened yet: a future
+    #     finishDate is allowed and simply capped at today (UTC) ---
+    today_utc = datetime.now(timezone.utc).date()
+    if finish_dt.date() > today_utc:
+        print(f'{YELLOW}finishDate is in the future - capped at today '
+              f'({today_utc:%d-%m-%Y}).{RESET}')
+        finish_dt = datetime(today_utc.year, today_utc.month, today_utc.day)
+    if start_dt.date() > today_utc:
+        raise SystemExit('ERROR: startDate is in the future - nothing to download yet.')
+
     interval_symbol, interval_ms = convert_interval(interval)
     candles_per_file = 86_400_000 // interval_ms     # e.g. 5m -> 288 operations
     total_files = (finish_dt - start_dt).days + 1    # e.g. 302 .csv files
@@ -359,7 +445,7 @@ def main():
     print(banner)
 
     stats = {'success': 0, 'failed': 0, 'files_done': 0, 'skipped': 0,
-             'partial_files': []}
+             'refreshed': 0, 'today_files': 0, 'partial_files': []}
 
     month_cursor = datetime(start_dt.year, start_dt.month, 1)
     while True:
@@ -370,7 +456,7 @@ def main():
         trade_dir = os.path.join(data_dir, trade)
         interval_dir = os.path.join(trade_dir, interval)
         year_dir = os.path.join(interval_dir, str(year))
-        month_dir = os.path.join(year_dir, f"{month_cursor.month}-{month_cursor.strftime('%B')}")
+        month_dir = os.path.join(year_dir, month_dir_name(month_cursor.month))
 
         ensure_dir(data_dir)
         ensure_dir(trade_dir)
@@ -383,16 +469,28 @@ def main():
         first_day = start_dt.day if (year, month) == (start_dt.year, start_dt.month) else 1
         last_day = finish_dt.day if (year, month) == (finish_dt.year, finish_dt.month) else month_last_day
 
-        # --- month check: when EVERY expected .csv is already inside the
-        #     month folder, the whole month is skipped untouched ---
+        # --- month check: a month whose every day is long gone (outside the
+        #     repair window) is skipped when the files merely exist; a recent
+        #     month is skipped only when every file is also COMPLETE, so
+        #     today's file keeps being refreshed as the day goes on ---
         expected_names = [f'{day:02d}-{month:02d}-{year}.csv'
                           for day in range(first_day, last_day + 1)]
+        month_end_date = datetime(year, month, month_last_day).date()
+        repair_limit = today_utc - timedelta(days=REPAIR_WINDOW_DAYS)
         if all(os.path.isfile(os.path.join(month_dir, name))
                for name in expected_names):
-            stats['skipped'] += len(expected_names)
-            stats['files_done'] += len(expected_names)
-            print_temp(f'[skipped]  Month already complete, all {len(expected_names)} '
-                       f'.csv exist: {os.path.relpath(month_dir, BASE_DIR)}', YELLOW)
+            old_month = month_end_date < repair_limit
+            if old_month or all(file_row_count(os.path.join(month_dir, name))
+                                >= candles_per_file
+                                for name in expected_names):
+                stats['skipped'] += len(expected_names)
+                stats['files_done'] += len(expected_names)
+                print_temp(f'[skipped]  Month already complete, all {len(expected_names)} '
+                           f'.csv exist: {os.path.relpath(month_dir, BASE_DIR)}', YELLOW)
+            else:
+                for day in range(first_day, last_day + 1):
+                    generate_day_csv(stats, total_files, month_dir, year, month, day,
+                                     interval_symbol, interval_ms, candles_per_file)
         else:
             for day in range(first_day, last_day + 1):
                 generate_day_csv(stats, total_files, month_dir, year, month, day,
@@ -412,8 +510,13 @@ def main():
     print(f'{GREEN}Total successful API calls & CSV entries : {stats["success"]:,}{RESET}')
     print(f'{RED}Total failed API calls & CSV entries     : {stats["failed"]:,}{RESET}')
     if stats['skipped']:
-        print(f'{YELLOW}.csv files skipped (already existed)     : '
+        print(f'{YELLOW}.csv files skipped (already complete)    : '
               f'{stats["skipped"]:,}{RESET}')
+    if stats['refreshed']:
+        print(f'{GREEN}.csv files refreshed (were incomplete)   : '
+              f'{stats["refreshed"]:,}{RESET}')
+    if stats['today_files']:
+        print(f'{CYAN}Today\u2019s .csv updated with the candles closed so far{RESET}')
     if stats['partial_files']:
         print(f'{YELLOW}Incomplete .csv files                    : '
               f'{len(stats["partial_files"]):,}{RESET}')
