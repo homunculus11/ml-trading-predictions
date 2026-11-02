@@ -6,7 +6,7 @@
 
 # trade : which currency pair to download, exactly as Binance writes it.
 #         Examples: BTCUSDT, ETHUSDT, SOLUSDT
-trade = BTCUSDT
+trade = ETHUSDT
 
 # startDate / finishDate : first and last day to download (both included).
 #         Must use the format day-month-year (dd-mm-yyyy).
