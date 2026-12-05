@@ -1,0 +1,249 @@
+{
+ "ok": true,
+ "trade": "ETHUSDT",
+ "price": 1314.83,
+ "settings": {
+  "interval": "1h",
+  "history_days": 1095,
+  "horizons": [
+   8,
+   24
+  ],
+  "threshold": 0.55
+ },
+ "horizons": [
+  {
+   "ok": true,
+   "hours": 8,
+   "direction": "UP",
+   "prob_up": 0.9418324351675827,
+   "expected_return": 0.04271861447546885,
+   "price_now": 1330.86,
+   "target_price": 1387.7124952608222,
+   "last_candle_close": "2026-12-05 19:00",
+   "target_time": "2026-12-06 03:00",
+   "confidence": 0.8836648703351655,
+   "metrics": {
+    "accuracy": 0.5014674232048523,
+    "baseline": 0.5153590295441205,
+    "edge": -0.013891606339268225,
+    "auc": 0.5039434935039416,
+    "calibration_error": 0.1154998372838533,
+    "test_rows": 5111,
+    "test_from": "2026-04-11 12:00",
+    "test_to": "2026-11-10 10:00",
+    "threshold": 0.55,
+    "signals": {
+     "long": {
+      "trades": 210,
+      "hit_rate": 0.4857142857142857,
+      "avg_return": -0.0006124913510549134,
+      "median_return": -0.00023362846473040655
+     },
+     "short": {
+      "trades": 262,
+      "hit_rate": 0.46946564885496184,
+      "avg_return": -0.0017375251436049695,
+      "median_return": -0.0010598393571452092
+     }
+    },
+    "return_rmse": 0.01580055012629689,
+    "zero_rmse": 0.015132878166092285
+   },
+   "data_to": "2026-11-10 10:00",
+   "trained_at": "2026-11-10 19:28:43 UTC",
+   "meta": {
+    "symbol": "ETHUSDT",
+    "hours": 8,
+    "bars": 8,
+    "interval": "1h",
+    "features": [
+     "ret_1",
+     "ret_3",
+     "ret_6",
+     "ret_12",
+     "ret_24",
+     "ret_48",
+     "ret_72",
+     "ret_168",
+     "vol_24",
+     "vol_72",
+     "vol_168",
+     "rsi_14",
+     "rsi_48",
+     "sma_24",
+     "sma_72",
+     "sma_168",
+     "sma_336",
+     "macd_hist",
+     "atr_24",
+     "range_pos_24",
+     "dist_high_168",
+     "dist_low_168",
+     "dd_720",
+     "vol_z_24",
+     "vol_z_168",
+     "body",
+     "upper_wick",
+     "lower_wick",
+     "hour_sin",
+     "hour_cos",
+     "dow_sin",
+     "dow_cos"
+    ],
+    "rows": 25552,
+    "train_rows": 20433,
+    "data_from": "2023-12-11 19:00",
+    "data_to": "2026-11-10 10:00",
+    "trained_at": "2026-11-10 19:28:43 UTC",
+    "fwd_std": 0.01977720065203092,
+    "metrics": {
+     "accuracy": 0.5014674232048523,
+     "baseline": 0.5153590295441205,
+     "edge": -0.013891606339268225,
+     "auc": 0.5039434935039416,
+     "calibration_error": 0.1154998372838533,
+     "test_rows": 5111,
+     "test_from": "2026-04-11 12:00",
+     "test_to": "2026-11-10 10:00",
+     "threshold": 0.55,
+     "signals": {
+      "long": {
+       "trades": 210,
+       "hit_rate": 0.4857142857142857,
+       "avg_return": -0.0006124913510549134,
+       "median_return": -0.00023362846473040655
+      },
+      "short": {
+       "trades": 262,
+       "hit_rate": 0.46946564885496184,
+       "avg_return": -0.0017375251436049695,
+       "median_return": -0.0010598393571452092
+      }
+     },
+     "return_rmse": 0.01580055012629689,
+     "zero_rmse": 0.015132878166092285
+    }
+   }
+  },
+  {
+   "ok": true,
+   "hours": 24,
+   "direction": "UP",
+   "prob_up": 0.9909624937257037,
+   "expected_return": 0.09933223668378245,
+   "price_now": 1330.86,
+   "target_price": 1463.0573005129788,
+   "last_candle_close": "2026-12-05 19:00",
+   "target_time": "2026-12-06 19:00",
+   "confidence": 0.9819249874514073,
+   "metrics": {
+    "accuracy": 0.5043069694596711,
+    "baseline": 0.5090054815974941,
+    "edge": -0.004698512137823019,
+    "auc": 0.5128585449638081,
+    "calibration_error": 0.18969015018043828,
+    "test_rows": 5108,
+    "test_from": "2026-04-10 23:00",
+    "test_to": "2026-11-09 18:00",
+    "threshold": 0.55,
+    "signals": {
+     "long": {
+      "trades": 74,
+      "hit_rate": 0.5675675675675675,
+      "avg_return": 0.0010787408363114794,
+      "median_return": 0.003066374356288648
+     },
+     "short": {
+      "trades": 110,
+      "hit_rate": 0.5181818181818182,
+      "avg_return": 0.001202513564230748,
+      "median_return": 0.0011105157949480304
+     }
+    },
+    "return_rmse": 0.029348336067585346,
+    "zero_rmse": 0.026932869700898254
+   },
+   "data_to": "2026-11-09 18:00",
+   "trained_at": "2026-11-10 19:29:00 UTC",
+   "meta": {
+    "symbol": "ETHUSDT",
+    "hours": 24,
+    "bars": 24,
+    "interval": "1h",
+    "features": [
+     "ret_1",
+     "ret_3",
+     "ret_6",
+     "ret_12",
+     "ret_24",
+     "ret_48",
+     "ret_72",
+     "ret_168",
+     "vol_24",
+     "vol_72",
+     "vol_168",
+     "rsi_14",
+     "rsi_48",
+     "sma_24",
+     "sma_72",
+     "sma_168",
+     "sma_336",
+     "macd_hist",
+     "atr_24",
+     "range_pos_24",
+     "dist_high_168",
+     "dist_low_168",
+     "dd_720",
+     "vol_z_24",
+     "vol_z_168",
+     "body",
+     "upper_wick",
+     "lower_wick",
+     "hour_sin",
+     "hour_cos",
+     "dow_sin",
+     "dow_cos"
+    ],
+    "rows": 25536,
+    "train_rows": 20404,
+    "data_from": "2023-12-11 19:00",
+    "data_to": "2026-11-09 18:00",
+    "trained_at": "2026-11-10 19:29:00 UTC",
+    "fwd_std": 0.03440366431642981,
+    "metrics": {
+     "accuracy": 0.5043069694596711,
+     "baseline": 0.5090054815974941,
+     "edge": -0.004698512137823019,
+     "auc": 0.5128585449638081,
+     "calibration_error": 0.18969015018043828,
+     "test_rows": 5108,
+     "test_from": "2026-04-10 23:00",
+     "test_to": "2026-11-09 18:00",
+     "threshold": 0.55,
+     "signals": {
+      "long": {
+       "trades": 74,
+       "hit_rate": 0.5675675675675675,
+       "avg_return": 0.0010787408363114794,
+       "median_return": 0.003066374356288648
+      },
+      "short": {
+       "trades": 110,
+       "hit_rate": 0.5181818181818182,
+       "avg_return": 0.001202513564230748,
+       "median_return": 0.0011105157949480304
+      }
+     },
+     "return_rmse": 0.029348336067585346,
+     "zero_rmse": 0.026932869700898254
+    }
+   }
+  }
+ ],
+ "symbols": [
+  "BTCUSDT",
+  "ETHUSDT"
+ ],
+ "generated_at": "2026-12-05 19:31 UTC"
+}

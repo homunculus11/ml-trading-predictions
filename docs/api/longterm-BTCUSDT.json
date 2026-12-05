@@ -1,0 +1,249 @@
+{
+ "ok": true,
+ "trade": "BTCUSDT",
+ "price": 43241.45,
+ "settings": {
+  "interval": "1h",
+  "history_days": 1095,
+  "horizons": [
+   8,
+   24
+  ],
+  "threshold": 0.55
+ },
+ "horizons": [
+  {
+   "ok": true,
+   "hours": 8,
+   "direction": "UP",
+   "prob_up": 0.8989234083063353,
+   "expected_return": 0.03131268049051348,
+   "price_now": 43581.07,
+   "target_price": 44945.7101203447,
+   "last_candle_close": "2026-12-05 19:00",
+   "target_time": "2026-12-06 03:00",
+   "confidence": 0.7978468166126707,
+   "metrics": {
+    "accuracy": 0.5063588338876932,
+    "baseline": 0.512424183134416,
+    "edge": -0.006065349246722751,
+    "auc": 0.5125435375638085,
+    "calibration_error": 0.09525868952771692,
+    "test_rows": 5111,
+    "test_from": "2026-04-11 12:00",
+    "test_to": "2026-11-10 10:00",
+    "threshold": 0.55,
+    "signals": {
+     "long": {
+      "trades": 250,
+      "hit_rate": 0.508,
+      "avg_return": 0.0001942987313097353,
+      "median_return": 0.0001582290389648966
+     },
+     "short": {
+      "trades": 198,
+      "hit_rate": 0.5202020202020202,
+      "avg_return": 0.0007179814237977881,
+      "median_return": 0.0004053541278181694
+     }
+    },
+    "return_rmse": 0.011313722253477411,
+    "zero_rmse": 0.010817531171198118
+   },
+   "data_to": "2026-11-10 10:00",
+   "trained_at": "2026-11-10 19:28:09 UTC",
+   "meta": {
+    "symbol": "BTCUSDT",
+    "hours": 8,
+    "bars": 8,
+    "interval": "1h",
+    "features": [
+     "ret_1",
+     "ret_3",
+     "ret_6",
+     "ret_12",
+     "ret_24",
+     "ret_48",
+     "ret_72",
+     "ret_168",
+     "vol_24",
+     "vol_72",
+     "vol_168",
+     "rsi_14",
+     "rsi_48",
+     "sma_24",
+     "sma_72",
+     "sma_168",
+     "sma_336",
+     "macd_hist",
+     "atr_24",
+     "range_pos_24",
+     "dist_high_168",
+     "dist_low_168",
+     "dd_720",
+     "vol_z_24",
+     "vol_z_168",
+     "body",
+     "upper_wick",
+     "lower_wick",
+     "hour_sin",
+     "hour_cos",
+     "dow_sin",
+     "dow_cos"
+    ],
+    "rows": 25551,
+    "train_rows": 20432,
+    "data_from": "2023-12-11 19:00",
+    "data_to": "2026-11-10 10:00",
+    "trained_at": "2026-11-10 19:28:09 UTC",
+    "fwd_std": 0.013849078004570843,
+    "metrics": {
+     "accuracy": 0.5063588338876932,
+     "baseline": 0.512424183134416,
+     "edge": -0.006065349246722751,
+     "auc": 0.5125435375638085,
+     "calibration_error": 0.09525868952771692,
+     "test_rows": 5111,
+     "test_from": "2026-04-11 12:00",
+     "test_to": "2026-11-10 10:00",
+     "threshold": 0.55,
+     "signals": {
+      "long": {
+       "trades": 250,
+       "hit_rate": 0.508,
+       "avg_return": 0.0001942987313097353,
+       "median_return": 0.0001582290389648966
+      },
+      "short": {
+       "trades": 198,
+       "hit_rate": 0.5202020202020202,
+       "avg_return": 0.0007179814237977881,
+       "median_return": 0.0004053541278181694
+      }
+     },
+     "return_rmse": 0.011313722253477411,
+     "zero_rmse": 0.010817531171198118
+    }
+   }
+  },
+  {
+   "ok": true,
+   "hours": 24,
+   "direction": "UP",
+   "prob_up": 0.9878207138869057,
+   "expected_return": 0.0606722463373335,
+   "price_now": 43581.07,
+   "target_price": 46225.231414684575,
+   "last_candle_close": "2026-12-05 19:00",
+   "target_time": "2026-12-06 19:00",
+   "confidence": 0.9756414277738115,
+   "metrics": {
+    "accuracy": 0.5226160172312512,
+    "baseline": 0.5155668690033287,
+    "edge": 0.007049148227922464,
+    "auc": 0.5220760013521558,
+    "calibration_error": 0.11391101071958368,
+    "test_rows": 5107,
+    "test_from": "2026-04-11 00:00",
+    "test_to": "2026-11-09 18:00",
+    "threshold": 0.55,
+    "signals": {
+     "long": {
+      "trades": 87,
+      "hit_rate": 0.5172413793103449,
+      "avg_return": 3.7735820290812716e-05,
+      "median_return": 0.0009445609087803675
+     },
+     "short": {
+      "trades": 81,
+      "hit_rate": 0.49382716049382713,
+      "avg_return": -0.000607377465240493,
+      "median_return": -5.3916605282644525e-06
+     }
+    },
+    "return_rmse": 0.020728133336271378,
+    "zero_rmse": 0.01947681163838157
+   },
+   "data_to": "2026-11-09 18:00",
+   "trained_at": "2026-11-10 19:28:26 UTC",
+   "meta": {
+    "symbol": "BTCUSDT",
+    "hours": 24,
+    "bars": 24,
+    "interval": "1h",
+    "features": [
+     "ret_1",
+     "ret_3",
+     "ret_6",
+     "ret_12",
+     "ret_24",
+     "ret_48",
+     "ret_72",
+     "ret_168",
+     "vol_24",
+     "vol_72",
+     "vol_168",
+     "rsi_14",
+     "rsi_48",
+     "sma_24",
+     "sma_72",
+     "sma_168",
+     "sma_336",
+     "macd_hist",
+     "atr_24",
+     "range_pos_24",
+     "dist_high_168",
+     "dist_low_168",
+     "dd_720",
+     "vol_z_24",
+     "vol_z_168",
+     "body",
+     "upper_wick",
+     "lower_wick",
+     "hour_sin",
+     "hour_cos",
+     "dow_sin",
+     "dow_cos"
+    ],
+    "rows": 25535,
+    "train_rows": 20404,
+    "data_from": "2023-12-11 19:00",
+    "data_to": "2026-11-09 18:00",
+    "trained_at": "2026-11-10 19:28:26 UTC",
+    "fwd_std": 0.023828073455664112,
+    "metrics": {
+     "accuracy": 0.5226160172312512,
+     "baseline": 0.5155668690033287,
+     "edge": 0.007049148227922464,
+     "auc": 0.5220760013521558,
+     "calibration_error": 0.11391101071958368,
+     "test_rows": 5107,
+     "test_from": "2026-04-11 00:00",
+     "test_to": "2026-11-09 18:00",
+     "threshold": 0.55,
+     "signals": {
+      "long": {
+       "trades": 87,
+       "hit_rate": 0.5172413793103449,
+       "avg_return": 3.7735820290812716e-05,
+       "median_return": 0.0009445609087803675
+      },
+      "short": {
+       "trades": 81,
+       "hit_rate": 0.49382716049382713,
+       "avg_return": -0.000607377465240493,
+       "median_return": -5.3916605282644525e-06
+      }
+     },
+     "return_rmse": 0.020728133336271378,
+     "zero_rmse": 0.01947681163838157
+    }
+   }
+  }
+ ],
+ "symbols": [
+  "BTCUSDT",
+  "ETHUSDT"
+ ],
+ "generated_at": "2026-12-05 19:31 UTC"
+}

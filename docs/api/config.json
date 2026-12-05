@@ -1,0 +1,20 @@
+{
+ "trade": "ETHUSDT",
+ "interval": "5-minute",
+ "interval_symbol": "5m",
+ "interval_ms": 300000,
+ "start_date": "01-01-2026",
+ "finish_date": "31-12-2026",
+ "trades": [
+  "BTCUSDT",
+  "ETHUSDT"
+ ],
+ "long_term": {
+  "horizons": [
+   8,
+   24
+  ],
+  "interval": "1h"
+ },
+ "generated_at": "2026-12-05 19:31 UTC"
+}
