@@ -7,7 +7,7 @@
 #  It never re-implements the logic: it imports and reuses
 #    - algorithm.py   (settings, freshness checks, saved model, predict)
 #    - prediction.py  (Binance fetchers)
-#  and serves the files in docs/ next to this script.
+#  and serves the site files next to this script.
 # =====================================================================
 
 import json
@@ -19,7 +19,7 @@ from urllib.parse import urlparse, parse_qs
 import requests
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-WEB_DIR = os.path.join(BASE_DIR, 'docs')
+WEB_DIR = BASE_DIR
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
