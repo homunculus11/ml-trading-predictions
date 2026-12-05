@@ -1,0 +1,51 @@
+Proiect final HTML și CSS – Portofoliul meu de lucrări
+Deschis:
+vineri, 20 noiembrie 2026, 00:00
+Creează un site cu două pagini în care te prezinți și aduni toate lucrările de laborator realizate la temele HTML și CSS. La final, vei preda o singură arhivă .zip. După dezarhivare, profesorul trebuie să poată deschide pagina index.html și să acceseze toate lucrările direct din site.
+
+1. Pagina principală – „Despre mine”
+Salvează pagina principală cu numele index.html. Include în prezentarea ta:
+
+Numele, prenumele și grupa.
+O scurtă prezentare personală, în 3–5 propoziții, despre interesele tale și ce îți place la informatică.
+Cel puțin trei lucruri pe care ai învățat să le faci folosind HTML și CSS.
+Lucrarea de laborator care ți-a plăcut cel mai mult și o propoziție în care explici de ce ai ales-o.
+Adaugă un link stilizat ca buton, cu textul „Vezi lucrările mele”, care deschide a doua pagină a site-ului.
+
+2. A doua pagină – „Lucrările mele”
+Salvează această pagină cu numele lucrari.html. Afișează lucrările în ordinea în care le-ai realizat la lecții.
+
+Pentru fiecare lucrare de laborator, adaugă:
+
+Numărul și titlul lucrării, de exemplu „Lucrarea 3 – Liste în HTML”.
+Un iframe în care se vede lucrarea, încărcată din fișierul ei HTML.
+Un link stilizat ca buton, cu textul „Deschide lucrarea”, așezat alături de iframe. La apăsare, acesta deschide același fișier HTML într-o filă nouă, unde lucrarea poate fi vizualizată pe tot ecranul. Pe un ecran îngust, butonul poate fi așezat sub iframe.
+Adaugă și un link „Înapoi la pagina principală”.
+
+3. Aspectul site-ului
+Folosește CSS pentru a crea un aspect unitar pe cele două pagini. Alege culori cu contrast bun, titluri ușor de citit și spațiu suficient între lucrări. Stilizează butoanele astfel încât să se vadă clar că pot fi apăsate. Alege pentru fiecare iframe o lățime potrivită paginii și o înălțime suficientă pentru a putea examina lucrarea.
+
+4. Organizarea și predarea proiectului
+Pune întregul proiect într-un singur dosar. Păstrează fișierele fiecărei lucrări împreună cu stilurile, imaginile și celelalte resurse de care are nevoie. Poți organiza dosarul astfel:
+
+Portofoliu_Nume_Prenume/
+├── index.html
+├── lucrari.html
+├── stil.css
+└── lucrari/
+    ├── laborator-01/
+    │   └── index.html
+    ├── laborator-02/
+    │   └── index.html
+    └── laborator-03/
+        └── index.html
+Folosește căi relative atât pentru iframe, cât și pentru butonul „Deschide lucrarea”. De exemplu, dacă prima lucrare are structura de mai sus, folosește calea lucrari/laborator-01/index.html în ambele locuri. O cale precum C:\Users\... funcționează doar pe calculatorul tău.
+
+Arhivează dosarul și predă fișierul Portofoliu_Nume_Prenume_Grupa.zip.
+
+Verifică înainte de predare
+Dezarhivează copia pe care urmează să o trimiți într-un alt dosar și deschide index.html din acea copie. Verifică dacă:
+
+Butonul „Vezi lucrările mele” duce la a doua pagină și linkul de întoarcere funcționează.
+Toate lucrările apar în iframe și fiecare buton deschide lucrarea corectă într-o filă nouă.
+Stilurile, imaginile și celelalte resurse ale lucrărilor se încarcă din proiectul dezarhivat.

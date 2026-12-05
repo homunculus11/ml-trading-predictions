@@ -1,0 +1,993 @@
+/* CinemaBox, catalog de filme
+   Paleta: alb spre negru. Doar HTML și CSS, fără scripturi.
+   Fonturi: Bodoni Moda pentru titluri, Jost pentru interfață. */
+
+:root {
+  --white: #ffffff;
+  --paper: #faf8f5;
+  --wash: #f1eee9;
+  --line: #dcd7d0;
+  --line-soft: #e8e4de;
+  --muted: #8b857d;
+  --soft: #55514c;
+  --ink: #141312;
+  --deep: #0b0b0a;
+  --display: "Bodoni Moda", "Didot", "Playfair Display", Georgia, serif;
+  --text: "Jost", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+  font-style: normal;
+}
+
+p {
+  margin: 0;
+}
+
+.wrap {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+.kicker {
+  font-family: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* ---------- Antet ---------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  min-height: 76px;
+}
+
+.logo {
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.logo span {
+  display: inline-block;
+  margin-left: 8px;
+  padding-left: 6px;
+  border-left: 2px solid var(--ink);
+  line-height: 0.9;
+}
+
+.nav {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.nav a:hover {
+  border-color: var(--ink);
+}
+
+.edition {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.72fr);
+  gap: 56px;
+  align-items: center;
+  padding-top: 76px;
+  padding-bottom: 72px;
+}
+
+.hero h1 {
+  font-size: clamp(66px, 11.5vw, 158px);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  margin-bottom: 26px;
+}
+
+.hero-break {
+  display: block;
+  padding-left: 0.06em;
+}
+
+.hero-lead {
+  max-width: 47ch;
+  color: var(--soft);
+  font-size: 18px;
+  margin-bottom: 32px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-block;
+  padding: 15px 30px;
+  background-color: var(--ink);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover {
+  background-color: var(--white);
+  color: var(--ink);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.link-quiet {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.link-quiet:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.hero-figure {
+  margin: 0;
+  justify-self: end;
+  width: min(380px, 100%);
+}
+
+.hero-figure figcaption {
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* ---------- Afișe desenate din CSS ---------- */
+
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2 / 3;
+  padding: 18px;
+  overflow: hidden;
+  background-color: var(--deep);
+  color: var(--paper);
+  isolation: isolate;
+}
+
+.poster-mark {
+  position: relative;
+  z-index: 2;
+  font-family: var(--text);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(250, 248, 245, 0.62);
+}
+
+.poster-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.poster::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(6, 6, 6, 0), rgba(6, 6, 6, 0.88));
+  pointer-events: none;
+}
+
+.poster-foot {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+}
+
+.poster-title {
+  font-family: var(--display);
+  font-size: 21px;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+
+.poster-meta {
+  font-size: 9.5px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(250, 248, 245, 0.6);
+}
+
+/* Afișul 1: reflector și inel */
+
+.p1 .poster-art {
+  background:
+    radial-gradient(circle at 52% 34%, rgba(255, 255, 255, 0.22), rgba(11, 11, 10, 0.2) 46%, #080807 72%),
+    linear-gradient(180deg, #1b1a18, #0a0a09);
+}
+
+.p1 .poster-art::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  top: 16%;
+  width: 68%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 50%;
+}
+
+.p1 .poster-art::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 30%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 68%);
+}
+
+/* Afișul 2: benzi de film */
+
+.p2 .poster-art {
+  background-color: #0a0a09;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(250, 248, 245, 0.14) 0 8px, transparent 8px 22px),
+    linear-gradient(140deg, #191817, #060606 68%);
+}
+
+.p2 .poster-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 76% 22%, rgba(255, 255, 255, 0.2), transparent 46%);
+}
+
+.p2 .poster-art::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 1px;
+  background-color: rgba(250, 248, 245, 0.55);
+}
+
+/* Afișul 3: numărul camerei */
+
+.p3 .poster-art {
+  background: linear-gradient(200deg, #252321, #0a0a09 62%);
+}
+
+.p3 .poster-art::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid rgba(250, 248, 245, 0.28);
+}
+
+.p3 .poster-art {
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 96px;
+  line-height: 1;
+  color: rgba(250, 248, 245, 0.9);
+  letter-spacing: -0.04em;
+}
+
+/* Afișul 4: fascicul de lumină */
+
+.p4 .poster-art {
+  background: linear-gradient(170deg, #242220, #090908 66%);
+}
+
+.p4 .poster-art::before {
+  content: "";
+  position: absolute;
+  left: -18%;
+  top: -28%;
+  width: 62%;
+  height: 190%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0));
+  transform: rotate(24deg);
+}
+
+.p4 .poster-art::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 22%;
+  width: 44%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Afișul 5: cercuri concentrice */
+
+.p5 .poster-art {
+  background:
+    repeating-radial-gradient(circle at 50% 42%, rgba(250, 248, 245, 0.16) 0 1px, transparent 1px 26px),
+    linear-gradient(180deg, #1d1c1a, #080807);
+}
+
+.p5 .poster-art::before {
+  content: "";
+  position: absolute;
+  left: 34%;
+  top: 30%;
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: rgba(250, 248, 245, 0.85);
+}
+
+/* Afișul 6: cercuri de noapte și stele */
+
+.p6 .poster-art {
+  background-color: #0a0a09;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 22%, rgba(250, 248, 245, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 72% 14%, rgba(250, 248, 245, 0.6), transparent),
+    radial-gradient(2px 2px at 44% 36%, rgba(250, 248, 245, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 84% 42%, rgba(250, 248, 245, 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 26% 52%, rgba(250, 248, 245, 0.5), transparent),
+    radial-gradient(2px 2px at 62% 60%, rgba(250, 248, 245, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 36% 74%, rgba(250, 248, 245, 0.4), transparent),
+    linear-gradient(180deg, #141312, #050505);
+}
+
+.p6 .poster-art::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 12%;
+  width: 80%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(250, 248, 245, 0.7), transparent);
+  transform: rotate(-28deg);
+}
+
+.p6 .poster-art::after {
+  content: "";
+  position: absolute;
+  right: 8%;
+  bottom: 26%;
+  width: 46%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(250, 248, 245, 0.24);
+  border-radius: 50%;
+}
+
+/* Afișul mare din hero */
+
+.poster-hero {
+  padding: 24px;
+  box-shadow: 0 40px 80px -60px rgba(0, 0, 0, 0.9);
+}
+
+.poster-hero .poster-title {
+  font-size: 30px;
+}
+
+.poster-hero .poster-mark {
+  font-size: 10px;
+}
+
+/* ---------- Banda de cifre ---------- */
+
+.strip {
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  background-color: var(--paper);
+}
+
+.strip-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 54px;
+  justify-content: space-between;
+  padding-top: 26px;
+  padding-bottom: 26px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.strip-inner .num {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin-right: 8px;
+}
+
+/* ---------- Capete de secțiune ---------- */
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 26px;
+  flex-wrap: wrap;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-head h2 {
+  font-size: clamp(30px, 4.4vw, 50px);
+  letter-spacing: -0.025em;
+}
+
+.section-note {
+  max-width: 40ch;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- Catalog și filtre ---------- */
+
+.catalog {
+  padding-top: 64px;
+  padding-bottom: 72px;
+  scroll-margin-top: 90px;
+}
+
+.gen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 30px 0 40px;
+}
+
+.filters label {
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--soft);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.filters label:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+#gen-toate:checked ~ .filters label[for="gen-toate"],
+#gen-drama:checked ~ .filters label[for="gen-drama"],
+#gen-thriller:checked ~ .filters label[for="gen-thriller"],
+#gen-mister:checked ~ .filters label[for="gen-mister"],
+#gen-documentar:checked ~ .filters label[for="gen-documentar"],
+#gen-sf:checked ~ .filters label[for="gen-sf"] {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+
+#gen-drama:checked ~ .grid .film:not(.g-drama),
+#gen-thriller:checked ~ .grid .film:not(.g-thriller),
+#gen-mister:checked ~ .grid .film:not(.g-mister),
+#gen-documentar:checked ~ .grid .film:not(.g-documentar),
+#gen-sf:checked ~ .grid .film:not(.g-sf) {
+  display: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px 30px;
+}
+
+.film {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 110px;
+}
+
+.film .poster {
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+
+.film:hover .poster {
+  transform: translateY(-4px);
+  box-shadow: 0 30px 50px -40px rgba(0, 0, 0, 0.85);
+}
+
+.film-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 14px;
+  padding-top: 2px;
+}
+
+.film-info h3 {
+  font-size: 22px;
+  grid-column: 1 / -1;
+}
+
+.film-line {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.film-score {
+  font-family: var(--display);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.film-score span {
+  font-family: var(--text);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+.film-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+  transition: border-color 0.2s ease;
+}
+
+.film-link:hover {
+  border-color: var(--ink);
+}
+
+/* ---------- Colecții ---------- */
+
+.collections {
+  padding-top: 20px;
+  padding-bottom: 72px;
+  scroll-margin-top: 90px;
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.collection {
+  padding: 30px 26px 32px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.collection:last-child {
+  border-right: none;
+}
+
+.collection-index {
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.collection h3 {
+  font-size: 26px;
+  margin-bottom: 12px;
+}
+
+.collection p {
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.collection-meta {
+  margin-top: 18px;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Fișa filmului ---------- */
+
+.sheet {
+  padding-top: 20px;
+  padding-bottom: 76px;
+  scroll-margin-top: 90px;
+}
+
+.sheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 56px;
+  margin-top: 44px;
+  align-items: start;
+}
+
+.sheet-poster {
+  width: min(320px, 100%);
+}
+
+.sheet-text p {
+  color: var(--soft);
+  max-width: 62ch;
+  margin-bottom: 18px;
+}
+
+.sheet-lead {
+  font-size: 20px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.sheet-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 26px;
+  margin: 34px 0;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-facts div {
+  display: grid;
+  gap: 4px;
+}
+
+.sheet-facts dt {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sheet-facts dd {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.pull {
+  margin: 0 0 30px;
+  padding: 4px 0 4px 24px;
+  border-left: 1px solid var(--ink);
+  font-family: var(--display);
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--ink);
+  font-style: normal;
+}
+
+/* ---------- Program ---------- */
+
+.program {
+  padding-top: 20px;
+  padding-bottom: 86px;
+  scroll-margin-top: 90px;
+}
+
+.program-table {
+  width: 100%;
+  margin-top: 40px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.program-table caption {
+  text-align: left;
+  padding-bottom: 18px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.program-table th,
+.program-table td {
+  text-align: left;
+  padding: 18px 16px 18px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 400;
+}
+
+.program-table thead th {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.program-table tbody th {
+  font-family: var(--display);
+  font-size: 19px;
+}
+
+.program-table tbody tr:hover {
+  background-color: var(--paper);
+}
+
+/* ---------- Subsol ---------- */
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  background-color: var(--paper);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 40px;
+  padding-top: 52px;
+  padding-bottom: 44px;
+}
+
+.foot-brand .logo {
+  margin-bottom: 14px;
+}
+
+.foot-brand p {
+  max-width: 44ch;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.foot-title {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.foot-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.foot-col a {
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.foot-col a:hover {
+  border-color: var(--ink);
+}
+
+.foot-col p {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.foot-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  justify-content: space-between;
+  padding-top: 18px;
+  padding-bottom: 30px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Responsiv ---------- */
+
+@media (max-width: 1000px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding-top: 52px;
+    padding-bottom: 56px;
+  }
+
+  .hero-figure {
+    justify-self: start;
+    width: min(320px, 80%);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .collection-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .collection {
+    border-right: none;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .collection:last-child {
+    border-bottom: none;
+  }
+
+  .sheet-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+
+  .sheet-poster {
+    width: min(260px, 60%);
+  }
+
+  .foot {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .wrap {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .head {
+    min-height: 64px;
+    gap: 12px;
+  }
+
+  .nav {
+    gap: 18px;
+  }
+
+  .edition {
+    display: none;
+  }
+
+  .hero h1 {
+    font-size: clamp(58px, 17vw, 96px);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 38px;
+  }
+
+  .sheet-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .program-table th,
+  .program-table td {
+    padding: 14px 10px 14px 0;
+    font-size: 13.5px;
+  }
+
+  .program-table tbody th {
+    font-size: 16px;
+  }
+
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}

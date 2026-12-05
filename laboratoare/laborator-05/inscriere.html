@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Înscriere la Festivalul Comunității</title>
+</head>
+<body>
+  <header>
+    <h1>Înscriere la Festivalul Comunității</h1>
+    <p>Completează formularul pentru a rezerva un loc la activitățile preferate.</p>
+  </header>
+
+  <nav aria-label="Navigare principală">
+    <a href="index.html">Acasă</a> |
+    <a href="inscriere.html">Înscriere</a> |
+    <a href="contact.html">Contact</a>
+  </nav>
+
+  <main>
+    <form method="post" action="#">
+      <input type="hidden" name="eveniment" value="Festivalul Comunității 2026">
+
+      <fieldset>
+        <legend>Date personale</legend>
+
+        <p>
+          <label for="nume">Nume și prenume *</label><br>
+          <input type="text" id="nume" name="nume" placeholder="Nume Prenume" minlength="2" maxlength="60" required>
+        </p>
+
+        <p>
+          <label for="email">E-mail *</label><br>
+          <input type="email" id="email" name="email" placeholder="nume@exemplu.ro" required>
+        </p>
+
+        <p>
+          <label for="parola">Parolă (minimum 8 caractere) *</label><br>
+          <input type="password" id="parola" name="parola" placeholder="********" minlength="8" maxlength="32" required>
+        </p>
+
+        <p>
+          <label for="varsta">Vârstă (14–25 ani) *</label><br>
+          <input type="number" id="varsta" name="varsta" placeholder="18" min="14" max="25" required>
+        </p>
+
+        <p>
+          <label for="data-participarii">Data participării *</label><br>
+          <input type="date" id="data-participarii" name="data-participarii" required>
+        </p>
+
+        <p>
+          <label for="telefon">Telefon (9 cifre)</label><br>
+          <input type="tel" id="telefon" name="telefon" placeholder="069123456" pattern="[0-9]{9}">
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Preferințe</legend>
+
+        <p>Mod de participare *</p>
+        <p>
+          <input type="radio" id="fizic" name="participare" value="fizic" required checked>
+          <label for="fizic">Fizic</label><br>
+          <input type="radio" id="online" name="participare" value="online">
+          <label for="online">Online</label>
+        </p>
+
+        <p>Activități preferate</p>
+        <p>
+          <input type="checkbox" id="atelier-practic" name="activitati" value="atelier-practic" checked>
+          <label for="atelier-practic">Atelier practic</label><br>
+          <input type="checkbox" id="prezentari" name="activitati" value="prezentari">
+          <label for="prezentari">Prezentări</label><br>
+          <input type="checkbox" id="concurs" name="activitati" value="concurs">
+          <label for="concurs">Concurs</label>
+        </p>
+
+        <p>
+          <label for="atelier">Alege atelierul *</label><br>
+          <select id="atelier" name="atelier" required>
+            <option value="" selected>-- Alege un atelier --</option>
+            <optgroup label="Creativitate">
+              <option value="pictura">Pictură</option>
+              <option value="fotografie">Fotografie</option>
+            </optgroup>
+            <optgroup label="Tehnologie">
+              <option value="robotica">Robotică</option>
+              <option value="programare">Programare</option>
+            </optgroup>
+          </select>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Detalii suplimentare</legend>
+
+        <p>
+          <label for="oras">Orașul tău</label><br>
+          <input type="text" id="oras" name="oras" list="orase" placeholder="Începe să scrii...">
+          <datalist id="orase">
+            <option value="Chișinău">
+            <option value="Bălți">
+            <option value="Cahul">
+            <option value="Orhei">
+          </datalist>
+        </p>
+
+        <p>
+          <label for="document">Document (PDF/JPG/PNG)</label><br>
+          <input type="file" id="document" name="document" accept=".pdf,.jpg,.png">
+        </p>
+
+        <p>
+          <label for="culoare">Culoarea preferată</label><br>
+          <input type="color" id="culoare" name="culoare" value="#7139d4">
+        </p>
+
+        <p>
+          <label for="interes">Cât de mult dorești să participi?</label><br>
+          <input type="range" id="interes" name="interes" min="1" max="10" value="5">
+        </p>
+
+        <p>
+          <label for="motiv">De ce dorești să participi?</label><br>
+          <textarea id="motiv" name="motiv" rows="5" cols="40" maxlength="200" placeholder="Maximum 200 de caractere..."></textarea>
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Confirmare</legend>
+        <p>
+          <input type="checkbox" id="confirmare" name="confirmare" value="da" required>
+          <label for="confirmare">Confirm că datele introduse sunt fictive *</label>
+        </p>
+      </fieldset>
+
+      <p>
+        <button type="submit">Trimite înscrierea</button>
+        <button type="reset">Resetează formularul</button>
+      </p>
+    </form>
+
+    <!-- Atributul checked selectează implicit opțiunea „Fizic” și activitatea „Atelier practic”. La testare, selectul putea fi trimis fără alegerea unui atelier dacă opțiunea inițială avea o valoare; valoarea goală și atributul required corectează problema. Telefonul accepta litere înainte de adăugarea atributului pattern, care permite exact nouă cifre. -->
+  </main>
+
+  <footer>
+    <p>Organizator: Asociația Comunitatea Activă · 2026</p>
+  </footer>
+</body>
+</html>

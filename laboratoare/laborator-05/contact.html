@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contactează organizatorii</title>
+</head>
+<body>
+  <header>
+    <h1>Contactează organizatorii</h1>
+    <p>Trimite-ne un mesaj, iar noi îți vom răspunde cât mai curând posibil.</p>
+  </header>
+
+  <nav aria-label="Navigare principală">
+    <a href="index.html">Acasă</a> |
+    <a href="inscriere.html">Înscriere</a> |
+    <a href="contact.html">Contact</a>
+  </nav>
+
+  <main>
+    <form method="post" action="#">
+      <p>
+        <label for="nume">Nume complet *</label><br>
+        <input type="text" id="nume" name="nume" placeholder="Ex.: Ana Popescu" required>
+      </p>
+
+      <p>
+        <label for="email">Adresă e-mail *</label><br>
+        <input type="email" id="email" name="email" placeholder="ana@exemplu.ro" required>
+      </p>
+
+      <p>
+        <label for="mesaj">Mesaj *</label><br>
+        <textarea id="mesaj" name="mesaj" rows="5" cols="40" placeholder="Scrie mesajul tău..." required></textarea>
+      </p>
+
+      <button type="submit">Trimite mesajul</button>
+      <button type="reset">Resetează</button>
+    </form>
+  </main>
+
+  <footer>
+    <p>Organizator: Asociația Comunitatea Activă · 2026</p>
+  </footer>
+</body>
+</html>
