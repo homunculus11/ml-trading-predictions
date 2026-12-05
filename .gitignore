@@ -1,0 +1,9 @@
+# Folders to ignore
+.freebuff/
+Data/
+__pycache__/
+Model/
+
+# Files to ignore
+configurations.txt
+demo_account.json
