@@ -1,7 +1,7 @@
 {
  "ok": true,
  "trade": "BTCUSDT",
- "price": 43241.45,
+ "price": 42993.18,
  "settings": {
   "interval": "1h",
   "history_days": 1095,
@@ -245,5 +245,5 @@
   "BTCUSDT",
   "ETHUSDT"
  ],
- "generated_at": "2026-12-05 19:31 UTC"
+ "generated_at": "2026-12-05 19:45 UTC"
 }
